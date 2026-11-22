@@ -177,3 +177,69 @@ MOXX_ROOT=/opt/moxx PORT=9000 python3 server.py >/dev/null 2>&1 &
 - **端口被旧进程占**：`sudo lsof -i:8010` / `:3000` 找 PID 杀掉再 restart。
 - **证书申请失败**：确认域名 A 记录已生效、80 端口对外可访问（安全组放行 80/443/22）。
 - **私有仓库 clone 失败**：把 `GIT_REPO` 换成 `https://<user>:<token>@github.com/...` 或预先配好 SSH key。
+
+---
+
+## 日常小改动：一条命令、两次云调用
+
+### 为什么会撞上 `Forbidden.SessionLimit`
+
+`workbench` 的 `upload` / `exec` / `download` **每一次调用都会在云端开一个会话**。
+会话有并发上限，而且释放很慢——实测十几分钟后才恢复。症状是：
+
+```
+StatusCode: 403  Code: Forbidden.SessionLimit
+```
+
+而 `workbench list` 不受影响（它不走会话），所以看到 `list` 正常、其余全 403，
+基本就是会话被占满了，不是账号或权限问题。
+
+**一次失败的重部署最容易踩这个坑**：逐个文件上传（10 个文件 = 10 个会话）＋
+反复 `exec` 核对（每次都是新会话）＝ 十几分钟内就把额度耗光。
+
+### 正确做法
+
+```bash
+bash scripts/deploy-site.sh                  # 只发站点
+bash scripts/deploy-site.sh --api            # 站点 + 后端 app/*.py
+bash scripts/deploy-site.sh --api --nginx    # 再加 nginx 配置
+bash scripts/deploy-site.sh --dry-run        # 只打包，不上传
+```
+
+它把「所有要变的文件 + 一个执行脚本」打进同一个包，**只上传一次、只执行一次**：
+
+| 步骤 | 云调用 |
+|---|---|
+| 本地打包 / 归一化换行 / 计算校验 | 0 |
+| `workbench upload` 一个 tgz | 1 |
+| `workbench exec` 解包 + 落盘 + 校验配置 + 重启 + 自检 | 1 |
+
+`remote.sh` 里的顺序保证安全：nginx 先备份、`nginx -t` 不过就自动回滚；
+后端只在 `--api` 时才重启；最后跑一遍四个公网地址的状态码。
+
+### 三条纪律
+
+1. **不要逐个文件 upload**。要传的文件先打包，一个包一次传。
+2. **不要用 `exec` 做反复探测**。要看的指标合进同一条命令（`namei`、`tail`、
+   `curl` 都能塞进一个 `exec`）。`workbench list` 随便调，它不开会话。
+3. **十几分钟内不做第二次部署**。每次部署 2 个会话、约 15 分钟才释放，
+   连续部署三四次就会累积到上限。改完一起发，不要改一处发一次。
+
+### 更彻底：改成 SSH，云调用降到 0
+
+上面只是"少用"，本质仍受会话配额约束。当前机器 **22 端口是通的**，
+配好公钥后 `ssh` / `rsync` 直连，**完全不经过阿里云 API，没有会话上限**：
+
+```bash
+# 一次性：把本机公钥加进服务器
+ssh-keygen -t ed25519 -C "moxx-deploy" -f ~/.ssh/moxx_deploy -N ""
+# 把 ~/.ssh/moxx_deploy.pub 的内容追加到服务器的 /root/.ssh/authorized_keys
+
+# 之后部署只有一次 rsync：
+rsync -az --delete site/homepage/ root@121.40.90.16:/var/www/home/
+# 需要重启后端时再补一句：
+ssh root@121.40.90.16 'systemctl restart moxx-api && systemctl is-active moxx-api'
+```
+
+代价是要在服务器上多一份授权公钥（建议加 `from=` / `command=` 限制，或用一个
+只能 rsync 到 `/var/www/home` 的专用账号）。是否切换取决于你对这条通道的信任程度。

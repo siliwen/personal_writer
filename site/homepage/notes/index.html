@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>随记 · siliwen</title>
+<!--
+  ============================================================
+  「随记」详情页 · moxx.cn/notes/<id>
+  ------------------------------------------------------------
+  部署位置：ECS /var/www/home/notes/index.html
+  nginx 对 /notes/ 前缀用 try_files 回落到本文件，
+  所以 /notes/1、/notes/2 都指向它，id 由路径解析。
+  内容从 /api/notes/<id> 拉取；本文件不含任何具体内容。
+  零外部依赖，深色模式自动跟随系统。
+  ============================================================
+-->
+<style>
+  :root {
+    --bg:      #FBFAF8;
+    --card:    #FFFFFF;
+    --ink:     #1A1917;
+    --ink-2:   #56514B;
+    --ink-3:   #8C8681;
+    --line:    #E7E3DC;
+    --accent:  #B4472E;
+    --accent-soft: rgba(180, 71, 46, .08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:     #0E0D0C;
+      --card:   #171514;
+      --ink:    #EDEAE5;
+      --ink-2:  #A8A29C;
+      --ink-3:  #6E6862;
+      --line:   #272320;
+      --accent: #E08A6D;
+      --accent-soft: rgba(224, 138, 109, .10);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 42em;
+    margin: 0 auto;
+    padding: 40px 24px 72px;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--ink-3);
+    text-decoration: none;
+    transition: color .16s ease;
+  }
+  .back:hover { color: var(--accent); }
+
+  article { margin-top: 40px; }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: .75;
+  }
+
+  h1 {
+    margin: 0 0 28px;
+    font-size: 26px;
+    line-height: 1.5;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+
+  .body {
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", Georgia, serif;
+    font-size: 16px;
+    line-height: 2.1;
+    color: var(--ink-2);
+  }
+
+  .body p { margin: 0 0 1.4em; }
+  .body p:last-child { margin-bottom: 0; }
+
+  /* 加粗在宋体里容易发糊，稍提一档颜色让重点真正跳出来 */
+  .body strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .body h2 {
+    margin: 2.2em 0 .9em;
+    font-size: 17px;
+    line-height: 1.6;
+    font-weight: 600;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  .body h2:first-child { margin-top: 0; }
+
+  .body blockquote {
+    margin: 1.6em 0;
+    padding: 2px 0 2px 18px;
+    border-left: 2px solid var(--accent);
+    color: var(--ink-2);
+  }
+  .body blockquote p { margin: 0; }
+
+  /* 列表：外层缩进 + 编号用主题色，避免和正文糊在一起 */
+  .body ul,
+  .body ol {
+    margin: 0 0 1.4em;
+    padding-left: 1.5em;
+  }
+  .body li { margin: 0 0 .55em; }
+  .body li:last-child { margin-bottom: 0; }
+  .body li::marker { color: var(--accent); }
+
+  .body figure {
+    margin: 1.8em 0;
+  }
+  .body figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    background: var(--accent-soft);
+  }
+  .body figcaption {
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-3);
+    text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  .state {
+    margin-top: 60px;
+    color: var(--ink-3);
+    font-size: 14px;
+  }
+  .state a { color: var(--accent); text-decoration: none; }
+
+  footer {
+    margin-top: 72px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  footer a { color: var(--ink-3); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+  footer .sep { opacity: .5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="/">← siliwen</a>
+
+  <article id="article" hidden>
+    <div class="meta"><time id="when"></time></div>
+    <h1 id="heading"></h1>
+    <div class="body" id="body"></div>
+  </article>
+
+  <div class="state" id="state">正在读取…</div>
+
+  <footer>
+    <span>© 2026 siliwen</span>
+    <div class="beian">
+      <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">陕ICP备2026021906号-1</a>
+      <a href="https://beian.mps.gov.cn/#/query/webSearch?code=61019602000894" target="_blank" rel="noopener">陕公网安备61019602000894号</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  var article = document.getElementById('article');
+  var stateEl = document.getElementById('state');
+
+  function showState(html) {
+    article.hidden = true;
+    stateEl.hidden = false;
+    stateEl.innerHTML = html;
+  }
+
+  function monthDay(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? m[1] + '.' + m[2] + '.' + m[3] : (iso || '');
+  }
+
+  var matched = /\/notes\/(\d+)\/?$/.exec(location.pathname);
+  if (!matched) {
+    showState('没有找到这篇。<a href="/">回首页</a>');
+    return;
+  }
+  var id = matched[1];
+
+  /* 极简正文格式：空行分段、## 小标题、> 引用、**加粗**、- / 1. 列表、
+     独占一行的 ![说明](/media/x.jpg) 图片。
+     不引第三方解析库——首页与这里都要求零外部依赖。 */
+  function parseBlocks(text) {
+    var lines = String(text).replace(/\r\n/g, '\n').split('\n');
+    var blocks = [];
+    var buf = [];
+    var i = 0;
+
+    function flush() {
+      if (buf.length) { blocks.push({ type: 'p', lines: buf.slice() }); buf = []; }
+    }
+    function isBullet(line) { return /^[-*]\s+\S/.test(line); }
+    function isOrdered(line) { return /^\d+[.、]\s+\S/.test(line); }
+
+    while (i < lines.length) {
+      var trimmed = lines[i].trim();
+
+      if (!trimmed) { flush(); i++; continue; }
+
+      if (/^##\s+/.test(trimmed)) {
+        flush();
+        blocks.push({ type: 'h2', text: trimmed.replace(/^##\s+/, '') });
+        i++;
+        continue;
+      }
+
+      if (/^>\s?/.test(trimmed)) {
+        flush();
+        blocks.push({ type: 'quote', text: trimmed.replace(/^>\s?/, '') });
+        i++;
+        continue;
+      }
+
+      var img = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(trimmed);
+      if (img) {
+        flush();
+        blocks.push({ type: 'img', alt: img[1], src: img[2] });
+        i++;
+        continue;
+      }
+
+      if (isBullet(trimmed) || isOrdered(trimmed)) {
+        flush();
+        var ordered = isOrdered(trimmed);
+        var items = [];
+        while (i < lines.length) {
+          var cur = lines[i].trim();
+          if (ordered ? isOrdered(cur) : isBullet(cur)) {
+            items.push(cur.replace(ordered ? /^\d+[.、]\s+/ : /^[-*]\s+/, ''));
+            i++;
+          } else {
+            break;
+          }
+        }
+        blocks.push({ type: ordered ? 'ol' : 'ul', items: items });
+        continue;
+      }
+
+      buf.push(lines[i]);
+      i++;
+    }
+    flush();
+    return blocks;
+  }
+
+  /* 只允许站内绝对路径与 https，挡住 javascript: 之类的伪协议 */
+  function safeSrc(src) {
+    if (/^\/[^/]/.test(src)) return src;
+    if (/^https:\/\//.test(src)) return src;
+    return '';
+  }
+
+  /* 行内 **加粗**：只处理成对的星号，落单的星号按普通字符显示 */
+  function appendInline(parent, text) {
+    String(text).split(/(\*\*[^*]+\*\*)/g).forEach(function (part) {
+      if (!part) return;
+      if (/^\*\*[^*]+\*\*$/.test(part)) {
+        var strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        parent.appendChild(strong);
+      } else {
+        parent.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  function render(blocks) {
+    var frag = document.createDocumentFragment();
+    blocks.forEach(function (block) {
+      if (block.type === 'p') {
+        var p = document.createElement('p');
+        block.lines.forEach(function (line, i) {
+          if (i) p.appendChild(document.createElement('br'));
+          appendInline(p, line);
+        });
+        frag.appendChild(p);
+        return;
+      }
+      if (block.type === 'h2') {
+        var h = document.createElement('h2');
+        h.textContent = block.text;
+        frag.appendChild(h);
+        return;
+      }
+      if (block.type === 'quote') {
+        var quote = document.createElement('blockquote');
+        var qp = document.createElement('p');
+        qp.textContent = block.text;
+        quote.appendChild(qp);
+        frag.appendChild(quote);
+        return;
+      }
+      if (block.type === 'ul' || block.type === 'ol') {
+        var list = document.createElement(block.type);
+        block.items.forEach(function (itemText) {
+          var li = document.createElement('li');
+          appendInline(li, itemText);
+          list.appendChild(li);
+        });
+        frag.appendChild(list);
+        return;
+      }
+      if (block.type === 'img') {
+        var src = safeSrc(block.src);
+        if (!src) return;
+        var figure = document.createElement('figure');
+        var img = document.createElement('img');
+        img.src = src;
+        img.alt = block.alt || '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        figure.appendChild(img);
+        if (block.alt) {
+          var cap = document.createElement('figcaption');
+          cap.textContent = block.alt;
+          figure.appendChild(cap);
+        }
+        frag.appendChild(figure);
+      }
+    });
+    return frag;
+  }
+
+  fetch('/api/notes/' + encodeURIComponent(id), { headers: { Accept: 'application/json' } })
+    .then(function (res) {
+      if (res.status === 404) throw new Error('404');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (note) {
+      document.title = note.title + ' · siliwen';
+      document.getElementById('heading').textContent = note.title || '';
+      document.getElementById('when').textContent = monthDay(note.date);
+
+      var bodyEl = document.getElementById('body');
+      if (note.body && note.body.trim()) {
+        bodyEl.appendChild(render(parseBlocks(note.body)));
+      } else {
+        var p = document.createElement('p');
+        p.textContent = '这篇没有正文。';
+        bodyEl.appendChild(p);
+      }
+
+      stateEl.hidden = true;
+      article.hidden = false;
+    })
+    .catch(function (err) {
+      if (err && err.message === '404') {
+        showState('这篇不存在，可能已经被删掉了。<a href="/">回首页</a>');
+      } else {
+        showState('内容没能加载出来，稍后再试试。<a href="/">回首页</a>');
+      }
+    });
+})();
+</script>
+</body>
+</html>

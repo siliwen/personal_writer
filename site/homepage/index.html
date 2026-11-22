@@ -18,14 +18,15 @@
   上传后需修正权限，否则 nginx 返回 403：
     chmod 755 /var/www/home && chmod 644 /var/www/home/index.html
 
-  配色：墨写 = 赭红 #B4472E ／ 图生3D = 青蓝 #2A6F8E
+  配色：墨写 = 赭红 #B4472E ／ 图生3D = 青蓝 #2A6F8E ／ 实验室 = 古铜 #9A6B2F
   色彩只出现在"该出现的地方"：背景光晕、图标、标签、hover 反馈。
   仍是占位、待替换的内容（在 <body> 里搜 TODO）：
    1. TODO-NAME   顶部小标
    2. TODO-H1     主标题
    3. TODO-LEDE   副标题自我介绍
    4. TODO-NOTE   关于 AI 的一段话
-   5. TODO-POSTS  文章列表（3 条示例标题与日期均为虚构）
+  「随记」由接口驱动：页面加载后从 /api/notes 拉取，HTML 里不放任何内容。
+  更新内容走 moxx-api 的 /notes 写接口（需 X-API-Key），详见 scripts/README-notes-api.md
   合规：页脚 ICP 备案号与公安联网备案号必须保留，不可删除。
   零外部依赖，深色模式自动跟随系统。
   ============================================================
@@ -49,6 +50,11 @@
     --dev3d-soft:  rgba(42, 111, 142, .10);
     --dev3d-glow:  rgba(42, 111, 142, .20);
 
+    /* 主题色：古铜（实验室） */
+    --lab:         #9A6B2F;
+    --lab-soft:    rgba(154, 107, 47, .10);
+    --lab-glow:    rgba(154, 107, 47, .20);
+
     --shadow: rgba(26, 25, 23, .07);
   }
 
@@ -68,6 +74,10 @@
       --dev3d:       #6FB6CE;
       --dev3d-soft:  rgba(111, 182, 206, .13);
       --dev3d-glow:  rgba(111, 182, 206, .26);
+
+      --lab:         #D9A463;
+      --lab-soft:    rgba(217, 164, 99, .13);
+      --lab-glow:    rgba(217, 164, 99, .26);
 
       --shadow: rgba(0, 0, 0, .5);
     }
@@ -250,6 +260,79 @@
   }
   .card:hover .card-go { color: var(--tone); }
 
+  /* ---------- 实验室卡片（横向：封面 + 文字） ---------- */
+  .labs {
+    display: grid;
+    gap: 14px;
+  }
+
+  .lab-card {
+    --tone: var(--lab);
+    --tint: var(--lab-soft);
+    position: relative;
+    display: grid;
+    grid-template-columns: 216px 1fr;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+
+  .lab-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--tone);
+    box-shadow: 0 10px 26px var(--shadow);
+  }
+
+  .lab-cover {
+    position: relative;
+    background: var(--tint);
+    overflow: hidden;
+  }
+
+  .lab-cover picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .lab-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .lab-body {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px;
+  }
+
+  .lab-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 9px;
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+
+  .lab-body p {
+    flex: 1;
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: var(--ink-2);
+  }
+
+  .lab-card:hover .card-go { color: var(--tone); }
+
   /* ---------- 区块 ---------- */
   .section { margin-top: 74px; }
 
@@ -309,7 +392,8 @@
 
   .posts li { border-bottom: 1px solid var(--line); }
 
-  .posts a {
+  .posts a,
+  .posts .post-row {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -322,6 +406,13 @@
   .posts a:hover {
     color: var(--writer);
     padding-left: 6px;
+  }
+
+  /* 带正文的条目是一个链接（跳详情页），无正文的是纯文本 */
+  .posts .posts-empty {
+    padding: 15px 2px;
+    font-size: 13.5px;
+    color: var(--ink-3);
   }
 
   .posts .title { font-size: 14.5px; line-height: 1.65; }
@@ -384,8 +475,12 @@
     .projects { grid-template-columns: 1fr; gap: 12px; margin-top: 40px; }
     .section { margin-top: 60px; }
     .posts a { flex-direction: column; gap: 4px; }
+    .lab-card { grid-template-columns: 1fr; }
+    .lab-cover { aspect-ratio: 8 / 5; }
+    .lab-body { padding: 16px 18px; }
     footer { flex-direction: column; align-items: flex-start; }
   }
+
 </style>
 </head>
 <body>
@@ -438,6 +533,30 @@
 
   </div>
 
+  <!-- 实验室：可交互的科学小实验，点进去直接在浏览器里跑 -->
+  <section class="section">
+    <h3 class="section-title">实验室</h3>
+    <div class="labs">
+
+      <a class="lab-card" href="/experiments/density/">
+        <div class="lab-cover">
+          <picture>
+            <source srcset="/experiments/density/cover-dark.webp" media="(prefers-color-scheme: dark)">
+            <img src="/experiments/density/cover.webp"
+                 alt="密度实验 · 物性观察所 的界面预览"
+                 width="1200" height="750" loading="lazy" decoding="async">
+          </picture>
+        </div>
+        <div class="lab-body">
+          <h4 class="lab-title">密度实验 · 物性观察所 <span class="tag">可运行</span></h4>
+          <p>拖动立方体、换液体、抽真空，看它是浮起来还是沉下去，以及到底浮多少。</p>
+          <span class="card-go">打开实验 →</span>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
   <!-- TODO-NOTE -->
   <section class="section">
     <h3 class="section-title">关于 AI</h3>
@@ -450,29 +569,11 @@
     </div>
   </section>
 
-  <!-- TODO-POSTS -->
+  <!-- 随记：由 /api/notes 运行时填充（见页尾脚本）。
+       这里不再放静态占位条目——内容全部来自接口，没有就显示空状态。 -->
   <section class="section">
-    <h3 class="section-title">写下的</h3>
-    <ul class="posts">
-      <li>
-        <a href="#">
-          <span class="title">工具不该替你想，只该帮你写得下去</span>
-          <time>2026.11</time>
-        </a>
-      </li>
-      <li>
-        <a href="#">
-          <span class="title">为什么我坚持让 AI 先学会你的文风</span>
-          <time>2026.10</time>
-        </a>
-      </li>
-      <li>
-        <a href="#">
-          <span class="title">小工具的寿命</span>
-          <time>2026.09</time>
-        </a>
-      </li>
-    </ul>
+    <h3 class="section-title">随记</h3>
+    <ul class="posts" id="posts" data-endpoint="/api/notes"></ul>
   </section>
 
   <footer>
@@ -484,5 +585,62 @@
   </footer>
 
 </div>
+
+<script>
+/* 「随记」：运行时从 /api/notes 拉取并渲染。
+   拉取失败时什么都不做，段落留空，不弹错误。
+   有正文的条目链到独立详情页 /notes/<id>（长文与配图在那边排版）。 */
+(function () {
+  var list = document.getElementById('posts');
+  if (!list || !window.fetch) return;
+
+  var endpoint = list.getAttribute('data-endpoint') || '/api/notes';
+
+  function monthLabel(iso) {
+    var m = /^(\d{4})-(\d{2})/.exec(iso || '');
+    return m ? m[1] + '.' + m[2] : (iso || '');
+  }
+
+  function buildItem(item) {
+    var li = document.createElement('li');
+    var row = document.createElement(item.has_body ? 'a' : 'div');
+    row.className = 'post-row';
+    if (item.has_body) row.href = '/notes/' + encodeURIComponent(item.id);
+
+    var title = document.createElement('span');
+    title.className = 'title';
+    title.textContent = item.title || '';
+
+    var time = document.createElement('time');
+    time.textContent = monthLabel(item.date);
+
+    row.appendChild(title);
+    row.appendChild(time);
+    li.appendChild(row);
+    return li;
+  }
+
+  fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-cache' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      var items = (data && data.items) || [];
+      var frag = document.createDocumentFragment();
+      if (!items.length) {
+        var empty = document.createElement('li');
+        empty.className = 'posts-empty';
+        empty.textContent = '还没有写下什么。';
+        frag.appendChild(empty);
+      } else {
+        items.forEach(function (item) { frag.appendChild(buildItem(item)); });
+      }
+      list.textContent = '';
+      list.appendChild(frag);
+    })
+    .catch(function () { /* 静默失败，保留静态兜底 */ });
+})();
+</script>
 </body>
 </html>

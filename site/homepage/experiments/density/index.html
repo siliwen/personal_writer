@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>密度实验 · 物性观察所</title>
+<style>
+:root, [data-theme="dark"]{
+  --bg:#10161a; --bg2:#0b1013; --surface:#192227; --surface2:#212c32;
+  --line:#2c3a41; --line-soft:rgba(255,255,255,.055);
+  --text:#eaf0f2; --text2:#a6b6bc; --text3:#71858c;
+  --copper:#d89b5c; --copper2:#f0bd82; --copper-bg:rgba(216,155,92,.13);
+  --copper-line:rgba(216,155,92,.36);
+  --liquid-rgb:96,143,148; --glass-rgb:190,214,219;
+  --ok:#7dc9a4; --sus:#7fb6d6; --down:#e0956c; --danger:#e8836f;
+  --shadow:0 14px 34px rgba(0,0,0,.32);
+  --canvas-bg:#0d1418;
+}
+[data-theme="light"]{
+  --bg:#e9edec; --bg2:#dfe5e3; --surface:#ffffff; --surface2:#f2f6f5;
+  --line:#d3dcda; --line-soft:rgba(0,0,0,.06);
+  --text:#17252a; --text2:#4c6167; --text3:#7d9196;
+  --copper:#a9682c; --copper2:#8a5422; --copper-bg:rgba(169,104,44,.10);
+  --copper-line:rgba(169,104,44,.34);
+  --liquid-rgb:104,156,160; --glass-rgb:120,150,155;
+  --ok:#2f8a63; --sus:#2b7299; --down:#b96a3e; --danger:#c0503f;
+  --shadow:0 12px 30px rgba(24,45,50,.10);
+  --canvas-bg:#f7faf9;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 620px at 12% -12%, rgba(216,155,92,.075), transparent 62%),
+    radial-gradient(900px 560px at 100% 0%, rgba(96,143,148,.09), transparent 58%),
+    linear-gradient(160deg,var(--bg),var(--bg2));
+  color:var(--text); min-height:100vh;
+  font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.num,.mono{font-family:"SF Mono","JetBrains Mono","Cascadia Code",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+.app{max-width:1580px;margin:0 auto;padding:20px 24px 14px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.mark{width:46px;height:46px;flex:0 0 46px;border-radius:13px;display:grid;place-items:center;
+  background:var(--copper-bg);border:1px solid var(--copper-line);color:var(--copper2);
+  font:600 27px/1 Georgia,"Times New Roman",serif}
+h1{margin:0;font-size:19px;font-weight:650;letter-spacing:.4px;white-space:nowrap}
+h1 span{font-weight:400;color:var(--text2);font-size:15px;margin-left:4px}
+.tagline{margin:4px 0 0;font-size:12.5px;color:var(--copper);letter-spacing:.2px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:10.5px;letter-spacing:.6px;color:var(--text3);border:1px solid var(--line);
+  border-radius:999px;padding:5px 10px;white-space:nowrap}
+.btn{background:var(--surface2);color:var(--text2);border:1px solid var(--line);border-radius:9px;
+  padding:8px 12px;font-size:12px;transition:.16s;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--copper-line);color:var(--text)}
+.btn.primary{background:var(--copper-bg);border-color:var(--copper-line);color:var(--copper2);font-weight:600}
+.btn.primary:hover{background:rgba(216,155,92,.2)}
+kbd{font:10px/1.4 "SF Mono",Consolas,monospace;border:1px solid var(--line);border-radius:4px;
+  padding:1px 4px;color:var(--text3);background:var(--line-soft)}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 378px;gap:16px;margin-top:16px;align-items:start}
+.stage-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.card-title{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;letter-spacing:.3px}
+.step{font:600 10.5px/1 "SF Mono",Consolas,monospace;color:var(--copper);letter-spacing:1px;
+  border:1px solid var(--copper-line);border-radius:5px;padding:4px 5px}
+.card-title small{font:400 10px/1 "SF Mono",Consolas,monospace;color:var(--text3);letter-spacing:1.2px}
+.stage-tools{display:flex;gap:7px}
+
+/* ---------- canvas ---------- */
+.canvas-wrap{position:relative;background:var(--canvas-bg);overflow:hidden}
+#tank{display:block;width:100%;height:clamp(360px,54vh,560px);touch-action:none;cursor:grab}
+#tank.grabbing{cursor:grabbing}
+.canvas-hint{position:absolute;left:14px;bottom:11px;font-size:10.5px;color:var(--text3);
+  background:color-mix(in srgb,var(--surface) 80%,transparent);border:1px solid var(--line);
+  padding:5px 9px;border-radius:7px;pointer-events:none;letter-spacing:.2px}
+.canvas-badge{position:absolute;right:13px;top:11px;font-size:10.5px;color:var(--text2);
+  background:color-mix(in srgb,var(--surface) 80%,transparent);border:1px solid var(--line);
+  padding:5px 10px;border-radius:7px;pointer-events:none}
+.canvas-badge b{color:var(--copper);font-weight:600}
+
+/* ---------- status card ---------- */
+.status-body{display:grid;grid-template-columns:1fr 1fr}
+.pane{padding:15px 17px}
+.pane.obs{border-right:1px solid var(--line)}
+.pane.pred{background:linear-gradient(135deg,var(--copper-bg),transparent 72%)}
+.pane-label{font:600 10px/1 "SF Mono",Consolas,monospace;letter-spacing:1.3px;color:var(--text3);margin-bottom:12px;display:flex;justify-content:space-between}
+.pane-label em{font-style:normal;color:var(--copper)}
+.state-row{display:flex;align-items:center;gap:10px;margin-bottom:3px}
+.state-dot{width:11px;height:11px;border-radius:50%;background:var(--text3);flex:0 0 11px;box-shadow:0 0 0 4px var(--line-soft)}
+.state-name{font-size:22px;font-weight:700;letter-spacing:.5px}
+.state-note{font-size:11.5px;color:var(--text3);margin:0 0 14px 21px;line-height:1.5}
+.bar{height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line-soft);overflow:hidden;margin:5px 0 3px}
+.bar > i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--copper),var(--copper2));transition:width .12s linear}
+.bar.cool > i{background:linear-gradient(90deg,rgba(96,143,148,.75),var(--sus))}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 10px;font-size:11.5px;margin-top:10px}
+.kv dt{color:var(--text3)}
+.kv dd{margin:0;text-align:right;color:var(--text)}
+.kv dd b{font-size:14px;font-weight:600}
+.pred-verdict{font-size:13px;font-weight:650;color:var(--copper2);line-height:1.5;margin:0 0 12px}
+.rel{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text3);margin-top:9px;flex-wrap:wrap}
+.rel .chip{border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--text2)}
+.disclaimer{font-size:10.5px;line-height:1.55;color:var(--text3);margin-top:11px;padding-top:9px;border-top:1px dashed var(--line)}
+
+/* ---------- right panel ---------- */
+.panel{display:flex;flex-direction:column;gap:14px}
+.block{padding:13px 14px 14px}
+.block h2{margin:0 0 11px;font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:8px;letter-spacing:.3px}
+.block h2 small{font:400 10px/1 "SF Mono",Consolas,monospace;color:var(--text3);letter-spacing:1px;margin-left:auto}
+.field-label{font-size:11px;color:var(--text3);margin:12px 0 7px;display:flex;justify-content:space-between;align-items:center}
+.field-label span{font:400 10px/1 "SF Mono",Consolas,monospace;color:var(--text3)}
+.grid-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid-btns.five{grid-template-columns:repeat(5,1fr)}
+.opt{position:relative;background:var(--surface2);border:1px solid var(--line);border-radius:8px;
+  padding:8px 3px 7px;font-size:11.5px;color:var(--text2);transition:.15s;text-align:center;line-height:1.3}
+.opt:hover{border-color:var(--copper-line);color:var(--text)}
+.opt.active{background:var(--copper-bg);border-color:var(--copper);color:var(--copper2);font-weight:650}
+.opt .swatch{display:block;width:14px;height:14px;border-radius:4px;margin:0 auto 5px;border:1px solid rgba(0,0,0,.18)}
+.opt small{display:block;font:400 9px/1.3 "SF Mono",Consolas,monospace;color:var(--text3);margin-top:3px}
+.opt.active small{color:var(--copper);opacity:.8}
+.param{margin-top:11px}
+.param-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.param-head label{font-size:11.5px;color:var(--text2)}
+.param-head label b{color:var(--text);font-weight:600}
+.param-input{display:flex;align-items:center;gap:6px}
+.param-input input[type=number]{flex:1;min-width:0;background:var(--surface2);border:1px solid var(--line);
+  border-radius:8px;padding:7px 9px;color:var(--text);font:14px/1.2 "SF Mono",Consolas,monospace}
+.param-input .unit{font:11px "SF Mono",Consolas,monospace;color:var(--text3);width:26px;text-align:right}
+.param-input input:disabled,.param.disabled input[type=range]{opacity:.45;cursor:not-allowed}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;margin:3px 0 0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:var(--surface2);border:1px solid var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:var(--copper);border:2px solid var(--surface);margin-top:-6.5px;box-shadow:0 0 0 1px var(--copper-line)}
+input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:var(--surface2);border:1px solid var(--line)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--copper);border:2px solid var(--surface)}
+.scale{display:flex;justify-content:space-between;font:9px "SF Mono",Consolas,monospace;color:var(--text3);margin-top:-2px}
+.rho-eq{margin-top:13px;padding:10px 11px;background:var(--copper-bg);border:1px dashed var(--copper-line);
+  border-radius:9px;font:12.5px/1.5 "SF Mono",Consolas,monospace;color:var(--text);word-break:break-all}
+.rho-eq b{color:var(--copper2);font-weight:700}
+.custom-row{display:flex;gap:7px;align-items:center;margin-top:9px}
+.custom-row input{flex:1;min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:8px;
+  padding:7px 9px;color:var(--text);font:13px "SF Mono",Consolas,monospace}
+.custom-row .btn{padding:7px 10px}
+.validation{min-height:15px;font-size:10.5px;color:var(--danger);margin-top:7px;line-height:1.4}
+.validation.ok{color:var(--ok)} .validation.warn{color:var(--copper)}
+
+.mode-tabs{display:flex;gap:4px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:4px}
+.mode-tab{flex:1;border:0;background:transparent;color:var(--text3);border-radius:7px;padding:8px 3px;font-size:11px;transition:.15s}
+.mode-tab.active{background:var(--copper-bg);color:var(--copper2);font-weight:650;box-shadow:inset 0 0 0 1px var(--copper-line)}
+.mode-desc{font-size:11px;line-height:1.6;color:var(--text2);margin:10px 0 9px;min-height:34px}
+table{width:100%;border-collapse:collapse;font-size:10.8px}
+th{text-align:left;font-weight:500;color:var(--text3);padding:5px 5px;border-bottom:1px solid var(--line);font-size:10px}
+td{padding:5px 5px;border-bottom:1px solid var(--line-soft);color:var(--text2)}
+tr:last-child td{border-bottom:0}
+td.n{font:10.8px "SF Mono",Consolas,monospace;color:var(--text)}
+tr.active td{background:var(--copper-bg);color:var(--copper2)}
+tr.active td.n{color:var(--copper2)}
+.pill{font-size:9.5px;padding:2px 6px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.f{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.pill.s{color:var(--sus);border-color:color-mix(in srgb,var(--sus) 45%,transparent)}
+.pill.k{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%,transparent)}
+.pill.v{color:var(--text3)}
+
+.formula{text-align:center;padding:10px;background:var(--surface2);border:1px solid var(--line);border-radius:9px;
+  font:14px/1.5 "SF Mono",Consolas,monospace;color:var(--text);margin-bottom:11px}
+.formula b{color:var(--copper2)}
+.principle{font-size:11.5px;line-height:1.75;color:var(--text2);margin:0 0 11px}
+.rules{display:flex;flex-direction:column;gap:5px}
+.rule{font-size:10.8px;line-height:1.5;color:var(--text3);padding:6px 9px;border-left:2px solid var(--line);
+  background:var(--line-soft);border-radius:0 6px 6px 0;transition:.18s}
+.rule.on{border-left-color:var(--copper);color:var(--text);background:var(--copper-bg)}
+.rule b{color:var(--text2);font-weight:600}
+.rule.on b{color:var(--copper2)}
+
+footer{margin-top:16px;padding:11px 3px 4px;border-top:1px solid var(--line);display:flex;
+  justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:10.5px;line-height:1.6;color:var(--text3)}
+footer .slogan{color:var(--copper);white-space:nowrap}
+/* 站内备案信息（合规要求：站内每个可访问页面都必须展示备案号） */
+footer .beian{flex-basis:100%;display:flex;gap:9px;flex-wrap:wrap;align-items:center;
+  font-size:10.5px;line-height:1.7;color:var(--text3);margin-top:1px}
+footer .beian a{color:var(--text3);text-decoration:none;border-bottom:1px solid transparent}
+footer .beian a:hover{color:var(--copper2);border-bottom-color:var(--copper-line)}
+footer .beian .beian-sep{opacity:.5}
+footer .beian .beian-back{color:var(--copper)}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(6,11,13,.66);display:grid;place-items:center;padding:20px;z-index:50}
+.modal[hidden]{display:none}
+.modal-box{max-width:520px;width:100%;background:var(--surface);border:1px solid var(--line);
+  border-radius:15px;padding:20px 22px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.modal-box h3{margin:0 0 12px;font-size:16px}
+.modal-box h4{margin:16px 0 6px;font-size:12px;color:var(--copper)}
+.modal-box p,.modal-box li{font-size:12px;line-height:1.8;color:var(--text2)}
+.modal-box ul{margin:0;padding-left:18px}
+.modal-foot{display:flex;justify-content:flex-end;margin-top:18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+
+@media (max-width:1120px){
+  .grid{grid-template-columns:1fr}
+  .panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .panel .block:last-child{grid-column:1/-1}
+}
+@media (max-width:680px){
+  .app{padding:14px 13px 10px}
+  h1{font-size:16px} h1 span{font-size:13px}
+  .mark{width:40px;height:40px;flex-basis:40px;font-size:23px}
+  .tagline{font-size:11px}
+  .panel{grid-template-columns:1fr}
+  .panel .block:last-child{grid-column:auto}
+  .status-body{grid-template-columns:1fr}
+  .pane.obs{border-right:0;border-bottom:1px solid var(--line)}
+  #tank{height:340px}
+  .grid-btns{grid-template-columns:repeat(4,1fr)}
+  .grid-btns.five{grid-template-columns:repeat(5,1fr)}
+  .canvas-hint{font-size:9.5px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">ρ</div>
+      <div>
+        <h1>密度实验 <span>· 物性观察所</span></h1>
+        <p class="tagline">看密度，不只看重量；让浮沉成为看得见的规律</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="badge">IDEAL FLUID · 教学近似模型</span>
+      <button class="btn" id="helpBtn" type="button">操作说明</button>
+      <button class="btn" id="themeBtn" type="button">切换浅色</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- ================= 左：实验槽 + 状态卡 ================= -->
+    <section class="stage-col">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="step">01</span>实验场景 <small>EXPERIMENT TANK</small></div>
+          <div class="stage-tools">
+            <button class="btn primary" id="releaseBtn" type="button">释放 <kbd>D</kbd></button>
+            <button class="btn" id="resetBtn" type="button">重新放置 <kbd>R</kbd></button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="tank" role="img" aria-label="密度实验槽：可拖动的立方体与液体">你的浏览器不支持 Canvas。</canvas>
+          <div class="canvas-badge" id="canvasBadge">液体：<b>水</b> · 1.000 kg/L</div>
+          <div class="canvas-hint">拖动立方体 · 方向键微调 · D 释放 · R 重新放置</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="step">◎</span>实时状态卡 <small>LIVE OBSERVATION</small></div>
+          <div class="card-title small" style="font-size:10px;color:var(--text3)">观测 ≠ 预测</div>
+        </div>
+        <div class="status-body">
+          <div class="pane obs">
+            <div class="pane-label"><span>实时观测 / CURRENT</span><em id="liveFps">—</em></div>
+            <div class="state-row"><span class="state-dot" id="stateDot"></span><span class="state-name" id="stateLabel">待释放</span></div>
+            <p class="state-note" id="stateNote">可拖动定位，按 D 释放</p>
+            <div style="font-size:11px;color:var(--text3)">实时浸没比例 <span class="num" id="liveF" style="float:right;color:var(--text);font-size:13px">0.0%</span></div>
+            <div class="bar cool"><i id="liveBar"></i></div>
+            <dl class="kv">
+              <dt>物体密度 ρ物</dt><dd><b class="num" id="kvRhoObj">—</b></dd>
+              <dt>液体密度 ρ液</dt><dd><b class="num" id="kvRhoLiq">—</b></dd>
+              <dt>排开体积 V排</dt><dd class="num" id="kvDisp">—</dd>
+              <dt>竖直速度 v</dt><dd class="num" id="kvVel">—</dd>
+            </dl>
+            <div class="disclaimer">左栏是<strong>此刻</strong>的运动状态：物体可能正在上浮或下沉，与右栏的平衡预测暂时不同。</div>
+          </div>
+          <div class="pane pred">
+            <div class="pane-label"><span>平衡预测 / EQUILIBRIUM</span><em>THEORY</em></div>
+            <p class="pred-verdict" id="predVerdict">—</p>
+            <div style="font-size:11px;color:var(--text3)">预计平衡浸没比例 <span class="num" id="predF" style="float:right;color:var(--text);font-size:13px">—</span></div>
+            <div class="bar"><i id="predBar"></i></div>
+            <dl class="kv">
+              <dt>密度比 ρ物 / ρ液</dt><dd><b class="num" id="predRatio">—</b></dd>
+              <dt>预计平衡 V排</dt><dd class="num" id="predDisp">—</dd>
+              <dt>槽底支撑力</dt><dd class="num" id="predSupport">—</dd>
+            </dl>
+            <div class="rel" id="predRel"></div>
+            <div class="disclaimer">右栏是<strong>稳定后</strong>的理论结论，由 ρ = m/V 推出；不是当前瞬时状态，也不因物体正在运动而改变。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 右：参数面板 ================= -->
+    <aside class="panel">
+      <section class="card block">
+        <h2><span class="step">02</span>参数调节 <small>PARAMETERS</small></h2>
+
+        <div class="field-label">物体材质 <span>ρ 单位 kg/L</span></div>
+        <div class="grid-btns" id="matGrid"></div>
+
+        <div class="param" id="massParam">
+          <div class="param-head"><label for="massInput">质量 <b>m</b></label><span class="num" style="font-size:10px;color:var(--text3)">0.01 – 1000 kg</span></div>
+          <div class="param-input"><input type="number" id="massInput" step="0.01" min="0.01" max="1000" inputmode="decimal" aria-label="质量，单位千克"><span class="unit">kg</span></div>
+          <input type="range" id="massSlider" min="0" max="1000" step="1" aria-label="质量对数滑杆">
+          <div class="scale"><span>0.01</span><span>对数刻度</span><span>1000</span></div>
+        </div>
+
+        <div class="param" id="volParam">
+          <div class="param-head"><label for="volInput">体积 <b>V</b></label><span class="num" style="font-size:10px;color:var(--text3)">0.05 – 200 L</span></div>
+          <div class="param-input"><input type="number" id="volInput" step="0.01" min="0.05" max="200" inputmode="decimal" aria-label="体积，单位升"><span class="unit">L</span></div>
+          <input type="range" id="volSlider" min="0" max="1000" step="1" aria-label="体积对数滑杆">
+          <div class="scale"><span>0.05</span><span>对数刻度</span><span>200</span></div>
+        </div>
+
+        <div class="rho-eq" id="rhoEq"></div>
+
+        <div class="field-label">液体环境 <span>ρ 单位 kg/L</span></div>
+        <div class="grid-btns five" id="liqGrid"></div>
+        <div class="custom-row" id="customLiqRow" hidden>
+          <input type="number" id="liqDensityInput" step="0.01" min="0.01" max="25" value="1.00" inputmode="decimal" aria-label="自定义液体密度，单位千克每升">
+          <span class="unit" style="font:10px 'SF Mono',monospace;color:var(--text3)">kg/L</span>
+          <button class="btn" id="applyLiqBtn" type="button">应用</button>
+        </div>
+        <div class="validation" id="validation" role="status"></div>
+      </section>
+
+      <section class="card block">
+        <h2><span class="step">03</span>对照实验 <small>CONTROL VARIABLES</small></h2>
+        <div class="mode-tabs" id="modeTabs"></div>
+        <p class="mode-desc" id="modeDesc"></p>
+        <table id="compareTable" aria-label="各材质在当前液体中的对照结果"></table>
+      </section>
+
+      <section class="card block">
+        <h2><span class="step">04</span>原理解读 <small>WHY IT FLOATS</small></h2>
+        <div class="formula">F<sub>浮</sub> = <b>ρ<sub>液</sub> · g · V<sub>排</sub></b> &nbsp;｜&nbsp; G = ρ<sub>物</sub> · g · V</div>
+        <p class="principle" id="principleText"></p>
+        <div class="rules" id="ruleList">
+          <div class="rule" data-rel="less"><b>ρ物 &lt; ρ液</b> · 完全浸没时浮力大于重力 → 上浮，部分浸没漂浮，V排/V = ρ物/ρ液</div>
+          <div class="rule" data-rel="equal"><b>ρ物 ≈ ρ液</b> · 完全浸没时浮力恰等于重力 → 可悬浮于液体内任意深度</div>
+          <div class="rule" data-rel="greater"><b>ρ物 &gt; ρ液</b> · 即使 V排 = V，浮力仍小于重力 → 持续下沉，触底后由槽底支撑</div>
+          <div class="rule" data-rel="vacuum"><b>真空</b> · 无液体则 V排 = 0、F浮 = 0，仅受重力 → 自由下落至槽底</div>
+        </div>
+        <div class="disclaimer" style="margin-top:11px">以上为平衡态解释；物体此刻正在上浮还是下沉，请看左侧状态卡的「实时观测」。</div>
+      </section>
+    </aside>
+  </main>
+
+  <footer>
+    <div>教学近似：理想不可压缩液体 · 液面高度固定 · 立方体无旋转 · 竖直一维运动 · 线性阻尼 · 忽略表面张力与容器壁效应 · 材质密度取常见近似值。仅用于概念演示，<strong>不替代真实测量</strong>。</div>
+    <div class="slogan">看密度，不只看重量；让浮沉成为看得见的规律</div>
+    <div class="beian">
+      <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">陕ICP备2026021906号-1</a>
+      <span class="beian-sep">·</span>
+      <a href="https://beian.mps.gov.cn/#/query/webSearch?code=61019602000894" target="_blank" rel="noopener noreferrer">陕公网安备61019602000894号</a>
+      <span class="beian-sep">·</span>
+      <a class="beian-back" href="/">← moxx.cn</a>
+    </div>
+  </footer>
+</div>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h3 id="helpTitle">操作说明 · 物性观察所</h3>
+    <h4>实验槽</h4>
+    <ul>
+      <li>鼠标或手指<strong>拖动立方体</strong>，松手后它会按浮力规律继续运动（并继承一点拖拽速度）。</li>
+      <li><strong>释放 D</strong>：从当前位置开始模拟；<strong>重新放置 R</strong>：回到液面上方的待释放态，可再次拖动。R 后按 D 即可重播全过程。</li>
+      <li><strong>方向键</strong>微调位置（Shift 加速）；<strong>1 / 2 / 3</strong> 切换对照模式。</li>
+    </ul>
+    <h4>参数与对照</h4>
+    <ul>
+      <li>手动改质量或体积即切换为<strong>自定义物体</strong>；数值框与对数滑杆双向联动，超范围自动限幅并提示。</li>
+      <li>同体积固定 V = 5 L，同质量固定 m = 5 kg；换材质时联动计算另一个量。真空无浮力，只有重力。</li>
+    </ul>
+    <h4>读图要点</h4>
+    <ul>
+      <li>状态卡左栏是<strong>此刻</strong>的运动状态，右栏是<strong>稳定后</strong>的理论预测；物体正在下沉但预计最终漂浮，两者并不矛盾。</li>
+      <li>浸没比例由「排开液体的体积」决定，与重量本身没有直接关系。</li>
+    </ul>
+    <p style="margin-top:14px;color:var(--text3);font-size:11px">教学近似：理想液体、固定液面、无旋转、一维运动；不替代真实测量。</p>
+    <div class="modal-foot"><button class="btn primary" id="closeHelpBtn" type="button">开始实验</button></div>
+  </div>
+</div>
+<div class="sr" id="liveAnnounce" aria-live="polite"></div>
+
+<script src="lab-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.LabCore;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ------------------------------------------------------------ 状态
+  var S = {
+    material: 'wood', liquid: 'water', customLiquidRho: 1.0, mode: 'free',
+    m: 3, V: 5,
+    phase: 'ready',                 // ready | dragging | running
+    p: { xn: 0.5, d: 0, vy: 0 },  // d = 物体中心相对液面的深度（px，向下为正）
+    prevFGeom: 0, prevBottom: false,
+    ripples: [], bubbles: [], dust: [],
+    bubbleClock: 0, t: 0,
+    lastStep: { d: 0, vy: 0, f: 0, fGeom: 0, ay: 0, bottomContact: false, topContact: false },
+    lastStateKey: '', validationTimer: null
+  };
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var geom = {}, T = {}, dpr = 1;
+  var canvas = $('tank'), ctx = canvas.getContext('2d'), wrap = $('canvasWrap');
+  var drag = null, lastFrame = 0, uiClock = 0, accumulator = 0;
+
+  // ------------------------------------------------------------ 工具
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function fmt(v, n) { return (isFinite(v) ? v : 0).toFixed(n === undefined ? 2 : n); }
+  function fmtRho(v) { return !isFinite(v) ? '∞' : (v < 1 ? fmt(v, 3) : fmt(v, 2)); }
+  function fmtPct(v) { return fmt(v * 100, 1) + '%'; }
+  function liquidRho() {
+    if (S.liquid === 'vacuum') return 0;
+    if (S.liquid === 'custom') return S.customLiquidRho;
+    return C.liquidByKey(S.liquid).rho;
+  }
+  function isVacuum() { return S.liquid === 'vacuum'; }
+  function pred() { return C.predict(S.m, S.V, liquidRho(), isVacuum()); }
+  function env() { return { rhoObj: C.density(S.m, S.V), rhoLiquid: liquidRho(), vacuum: isVacuum() }; }
+  function liquidName() { return C.liquidByKey(S.liquid).name; }
+
+  function showValidation(msg, kind) {
+    var el = $('validation');
+    el.textContent = msg || '';
+    el.className = 'validation' + (kind ? ' ' + kind : '');
+    if (S.validationTimer) clearTimeout(S.validationTimer);
+    if (msg) S.validationTimer = setTimeout(function () { el.textContent = ''; el.className = 'validation'; }, 3200);
+  }
+
+  function readTheme() {
+    var cs = getComputedStyle(document.documentElement);
+    var g = function (n) { return cs.getPropertyValue(n).trim(); };
+    T = {
+      surface: g('--surface'), surface2: g('--surface2'), line: g('--line'),
+      text: g('--text'), text2: g('--text2'), text3: g('--text3'),
+      copper: g('--copper'), copper2: g('--copper2'),
+      liquid: g('--liquid-rgb'), glass: g('--glass-rgb'),
+      ok: g('--ok'), sus: g('--sus'), down: g('--down'),
+      canvasBg: g('--canvas-bg')
+    };
+  }
+
+  // ------------------------------------------------------------ 几何
+  function layout(keepState) {
+    var r = wrap.getBoundingClientRect();
+    var w = Math.max(280, r.width), h = Math.max(280, r.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var oldHL = geom.hLiq;
+    var padX = Math.max(36, w * 0.105);
+    geom = {
+      w: w, h: h,
+      xL: padX, xR: w - padX,
+      yTop: h * 0.085, yBottom: h * 0.905
+    };
+    geom.TW = geom.xR - geom.xL;
+    geom.TH = geom.yBottom - geom.yTop;
+    geom.yLiq = geom.yTop + geom.TH * 0.34;
+    geom.hAbove = geom.yLiq - geom.yTop;
+    geom.hLiq = geom.yBottom - geom.yLiq;
+    geom.dv = { x: -geom.TW * 0.075, y: -geom.TH * 0.075 };
+    geom.a = C.cubeSize(S.V, geom.TW, geom.hLiq);
+
+    if (keepState && oldHL) {
+      var k = geom.hLiq / oldHL;
+      S.p.d *= k; S.p.vy *= k; S.lastStep.d *= k; S.lastStep.vy *= k;
+    }
+    if (S.phase === 'ready') S.p.d = initialD();
+  }
+  function initialD() {
+    var gap = Math.min(18, geom.hAbove * 0.14);
+    return Math.max(-(geom.a / 2 + gap), -geom.hAbove + geom.a / 2 + 6);
+  }
+  function objX() { return clamp(geom.xL + S.p.xn * geom.TW, geom.xL + geom.a / 2 + 5, geom.xR - geom.a / 2 - 5); }
+  function objY() { return geom.yLiq + S.p.d; }
+  function dRange() { return { min: -geom.hAbove + geom.a / 2 + 6, max: geom.hLiq - geom.a / 2 }; }
+  function recalcSize() {
+    geom.a = C.cubeSize(S.V, geom.TW, geom.hLiq);
+    var r = dRange();
+    S.p.d = clamp(S.p.d, r.min, r.max);
+    if (S.phase === 'ready') S.p.d = initialD();
+  }
+
+  // ------------------------------------------------------------ UI 构建
+  function buildGrids() {
+    $('matGrid').innerHTML = C.MATERIALS.map(function (m) {
+      return '<button class="opt" type="button" data-mat="' + m.key + '" title="' + m.note + '">' +
+        '<span class="swatch" style="background:' + m.color + '"></span>' + m.name +
+        '<small>' + (m.rho === null ? 'm / V' : fmtRho(m.rho)) + '</small></button>';
+    }).join('');
+    $('liqGrid').innerHTML = C.LIQUIDS.map(function (l) {
+      return '<button class="opt" type="button" data-liq="' + l.key + '" title="' + l.desc + '">' +
+        '<span class="swatch" style="background:' +
+        (l.key === 'vacuum' ? 'transparent' : 'rgba(' + (l.key === 'mercury' ? '150,160,170' : '96,143,148') + ',.75)') +
+        ';border-style:' + (l.key === 'vacuum' ? 'dashed' : 'solid') + '"></span>' + l.name +
+        '<small>' + (l.rho === null ? '自定义' : (l.rho === 0 ? 'ρ = 0' : fmtRho(l.rho))) + '</small></button>';
+    }).join('');
+    $('modeTabs').innerHTML = C.MODES.map(function (m, i) {
+      return '<button class="mode-tab" type="button" data-mode="' + m.key + '">' + m.name + ' <kbd>' + (i + 1) + '</kbd></button>';
+    }).join('');
+  }
+
+  function markActive() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mat]'), function (b) {
+      b.classList.toggle('active', b.dataset.mat === S.material);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-liq]'), function (b) {
+      b.classList.toggle('active', b.dataset.liq === S.liquid);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (b) {
+      b.classList.toggle('active', b.dataset.mode === S.mode);
+    });
+  }
+
+  function syncInputs() {
+    var mi = $('massInput'), vi = $('volInput');
+    if (document.activeElement !== mi) mi.value = String(+S.m.toFixed(3));
+    if (document.activeElement !== vi) vi.value = String(+S.V.toFixed(3));
+    $('massSlider').value = String(C.valueToSlider(S.m, C.LIMITS.mass.min, C.LIMITS.mass.max));
+    $('volSlider').value = String(C.valueToSlider(S.V, C.LIMITS.volume.min, C.LIMITS.volume.max));
+    var lockM = S.mode === 'sameM', lockV = S.mode === 'sameV';
+    mi.disabled = lockM; $('massSlider').disabled = lockM;
+    vi.disabled = lockV; $('volSlider').disabled = lockV;
+    $('massParam').classList.toggle('disabled', lockM);
+    $('volParam').classList.toggle('disabled', lockV);
+    $('customLiqRow').hidden = S.liquid !== 'custom';
+    if (S.liquid === 'custom' && document.activeElement !== $('liqDensityInput')) {
+      $('liqDensityInput').value = fmt(S.customLiquidRho, 3);
+    }
+  }
+
+  function syncAll() {
+    markActive();
+    syncInputs();
+    var p = pred(), rhoObj = p.rhoObj, rhoL = p.rhoLiquid;
+
+    $('rhoEq').innerHTML = 'ρ = <b>m / V</b> = ' + fmt(S.m, 2) + ' kg / ' + fmt(S.V, 2) + ' L = <b>' + fmtRho(rhoObj) + '</b> kg/L';
+    $('canvasBadge').innerHTML = '液体：<b>' + liquidName() + '</b> · ' +
+      (isVacuum() ? '无浮力' : fmtRho(rhoL) + ' kg/L');
+
+    // 模式说明
+    $('modeDesc').textContent = C.MODES.filter(function (m) { return m.key === S.mode; })[0].desc +
+      (S.material === 'custom' ? ' 当前为自定义物体，模式只锁定对应量。' : '');
+
+    // 对照表
+    var head = '<thead><tr><th>材质</th><th>' +
+      (S.mode === 'sameV' ? 'm = ρ×5 (kg)' : S.mode === 'sameM' ? 'V = 5/ρ (L)' : 'ρ (kg/L)') +
+      '</th><th>预计结果</th></tr></thead>';
+    var rows = C.MATERIALS.filter(function (m) { return m.rho !== null; }).map(function (m) {
+      var q = C.predict(m.rho, 1, rhoL, isVacuum());
+      var extra = S.mode === 'sameV' ? fmt(m.rho * 5, 2) : S.mode === 'sameM' ? fmt(5 / m.rho, 2) : fmtRho(m.rho);
+      var cls = q.verdict === 'float' ? 'f' : q.verdict === 'suspend' ? 's' : q.verdict === 'fall' ? 'v' : 'k';
+      var label = q.verdict === 'float' ? '漂浮 ' + fmtPct(q.fEq) :
+                  q.verdict === 'suspend' ? '悬浮' : q.verdict === 'fall' ? '自由下落' : '触底';
+      return '<tr class="' + (m.key === S.material ? 'active' : '') + '"><td>' + m.name + '</td>' +
+        '<td class="n">' + extra + '</td><td><span class="pill ' + cls + '">' + label + '</span></td></tr>';
+    }).join('');
+    $('compareTable').innerHTML = head + '<tbody>' + rows + '</tbody>';
+
+    // 原理解读
+    var pt;
+    if (isVacuum()) {
+      pt = '真空环境中没有液体，也就没有「排开液体」：V排 = 0，F浮 = ρ液·g·V排 = 0。物体只受重力 G = m·g，做自由落体直到槽底。此时密度大小不再影响浮沉——<b>浮力不存在</b>。';
+    } else if (p.relation === 'less') {
+      pt = '当前 ρ物 = ' + fmtRho(rhoObj) + ' kg/L &lt; ρ液 = ' + fmtRho(rhoL) + ' kg/L。若完全浸没，F浮 = ρ液·g·V 大于 G = ρ物·g·V，净力向上；物体上浮并露出液面，直到只有 <b>' + fmtPct(p.fEq) + '</b> 的体积排开液体时浮力回落到等于重力，于是部分浸没漂浮。';
+    } else if (p.relation === 'equal') {
+      pt = '当前 ρ物 ≈ ρ液 = ' + fmtRho(rhoL) + ' kg/L（差异在 3% 容差内）。完全浸没时 F浮 = ρ液·g·V 恰等于 G = ρ物·g·V，合力为零，物体<b>可悬浮于液体内任意深度</b>；放在哪里就停在哪里。';
+    } else {
+      pt = '当前 ρ物 = ' + fmtRho(rhoObj) + ' kg/L &gt; ρ液 = ' + fmtRho(rhoL) + ' kg/L。即使完全浸没（V排 = V），最大浮力仍小于重力，净力向下；物体持续下沉，触底后由槽底的支撑力补足差额。';
+    }
+    $('principleText').innerHTML = pt;
+    Array.prototype.forEach.call($('ruleList').children, function (el) {
+      el.classList.toggle('on', el.dataset.rel === p.relation);
+    });
+
+    // 预测栏（静态部分）
+    $('predVerdict').textContent = p.verdictText;
+    $('predF').textContent = isVacuum() ? '无液体' : fmtPct(p.fEq);
+    $('predBar').style.width = (isVacuum() ? 0 : p.fEq * 100) + '%';
+    $('predRatio').textContent = isVacuum() ? '—' : fmt(p.ratio, 3);
+    $('predDisp').textContent = isVacuum() ? '0 L' : fmt(S.V * p.fEq, 2) + ' L';
+    $('predSupport').textContent = (p.verdict === 'sink' || p.verdict === 'fall') ? '需支撑' : '不需要';
+    var relTxt = isVacuum() ? 'ρ液 = 0' :
+      p.relation === 'less' ? 'ρ物 &lt; ρ液' : p.relation === 'equal' ? 'ρ物 ≈ ρ液' : 'ρ物 &gt; ρ液';
+    $('predRel').innerHTML = '<span class="chip">ρ = m / V</span><span class="chip">' + relTxt +
+      '</span><span class="chip">V排 = f · V</span>';
+
+    $('kvRhoObj').textContent = fmtRho(rhoObj) + ' kg/L';
+    $('kvRhoLiq').textContent = isVacuum() ? '0（无液体）' : fmtRho(rhoL) + ' kg/L';
+    updateLive();
+  }
+
+  function updateLive() {
+    var p = pred(), st = C.deriveState(S.phase, S.p, p, S.lastStep);
+    var f = isVacuum() ? 0 : C.submersionFraction(S.p.d, geom.a);
+    $('stateLabel').textContent = st.label;
+    $('stateNote').textContent = st.note;
+    $('liveF').textContent = isVacuum() ? '0.0% · 无液体' : fmtPct(f);
+    $('liveBar').style.width = (f * 100) + '%';
+    $('kvDisp').textContent = isVacuum() ? '0 L' : fmt(S.V * f, 2) + ' L';
+    $('kvVel').textContent = (S.p.vy >= 0 ? '↓ ' : '↑ ') + fmt(Math.abs(S.p.vy), 0) + ' px/s';
+
+    var color = st.key === 'floating' ? T.ok : st.key === 'suspended' ? T.sus :
+                st.key === 'bottomed' ? T.down : st.key === 'ready' ? T.text3 : T.copper;
+    $('stateDot').style.background = color;
+    $('stateDot').style.boxShadow = '0 0 0 4px ' + (color === T.text3 ? 'var(--line-soft)' : 'color-mix(in srgb,' + color + ' 22%,transparent)');
+    $('stateLabel').style.color = st.moving ? T.copper2 : T.text;
+
+    if (st.key !== S.lastStateKey) {
+      S.lastStateKey = st.key;
+      $('liveAnnounce').textContent = '物体状态：' + st.label;
+      canvas.setAttribute('aria-label', '密度实验槽。液体：' + liquidName() +
+        '。物体：' + C.materialByKey(S.material).name + '。当前状态：' + st.label +
+        '。预计平衡：' + p.verdictText);
+    }
+  }
+
+  // ------------------------------------------------------------ 参数动作
+  function setMaterial(key) {
+    if (key === 'custom') { S.material = 'custom'; syncAll(); return; }
+    var mat = C.materialByKey(key);
+    var r = C.modeParams(S.mode, mat.rho, S.m, S.V);
+    S.material = key; S.m = r.m; S.V = r.V;
+    recalcSize(); syncAll();
+  }
+  function setLiquid(key) {
+    S.liquid = key;
+    if (key === 'custom') {
+      var raw = $('liqDensityInput').value;
+      var v = C.validateNumber(raw, C.LIMITS.liquid.min, C.LIMITS.liquid.max, '液体密度');
+      if (v.ok) S.customLiquidRho = v.value;
+    }
+    S.prevFGeom = C.submersionFraction(S.p.d, geom.a);
+    syncAll();
+  }
+  function applyCustomLiquid() {
+    var v = C.validateNumber($('liqDensityInput').value, C.LIMITS.liquid.min, C.LIMITS.liquid.max, '液体密度');
+    if (!v.ok) { showValidation(v.message, ''); return; }
+    S.customLiquidRho = v.value; S.liquid = 'custom';
+    showValidation(v.clamped ? v.message : '已应用自定义液体 ρ = ' + fmtRho(v.value) + ' kg/L', v.clamped ? 'warn' : 'ok');
+    syncAll();
+  }
+  function setMode(mode) {
+    S.mode = mode;
+    var mat = C.materialByKey(S.material);
+    if (mat && mat.rho) {
+      var r = C.modeParams(mode, mat.rho, S.m, S.V);
+      S.m = r.m; S.V = r.V;
+    } else if (mode === 'sameV') { S.V = C.CONST.SAME_V; }
+    else if (mode === 'sameM') { S.m = C.CONST.SAME_M; }
+    recalcSize(); syncAll();
+  }
+  function setMass(raw, manual) {
+    var v = C.validateNumber(raw, C.LIMITS.mass.min, C.LIMITS.mass.max, '质量');
+    if (!v.ok) { showValidation(v.message, ''); syncInputs(); return; }
+    S.m = v.value;
+    if (manual) S.material = 'custom';
+    if (v.clamped) showValidation(v.message + (manual ? ' · 已切换为自定义物体' : ''), 'warn');
+    else if (manual) showValidation('质量已更新 · 物体切换为自定义', 'ok');
+    syncAll();
+  }
+  function setVolume(raw, manual) {
+    var v = C.validateNumber(raw, C.LIMITS.volume.min, C.LIMITS.volume.max, '体积');
+    if (!v.ok) { showValidation(v.message, ''); syncInputs(); return; }
+    S.V = v.value;
+    if (manual) S.material = 'custom';
+    recalcSize();
+    if (v.clamped) showValidation(v.message + (manual ? ' · 已切换为自定义物体' : ''), 'warn');
+    else if (manual) showValidation('体积已更新 · 物体切换为自定义', 'ok');
+    syncAll();
+  }
+
+  function release() {
+    S.phase = 'running';
+    S.p.vy = 0;
+    S.prevFGeom = C.submersionFraction(S.p.d, geom.a);
+    S.prevBottom = false;
+    syncAll();
+  }
+  function reset() {
+    S.phase = 'ready';
+    S.p.xn = 0.5; S.p.vy = 0; S.p.d = initialD();
+    S.ripples.length = 0; S.bubbles.length = 0; S.dust.length = 0;
+    S.prevFGeom = 0; S.prevBottom = false;
+    S.lastStep = { d: S.p.d, vy: 0, f: 0, fGeom: 0, ay: 0, bottomContact: false, topContact: false };
+    syncAll();
+  }
+
+  // ------------------------------------------------------------ 物理步进
+  function step(dt) {
+    if (S.phase !== 'running') {
+      S.lastStep = {
+        d: S.p.d, vy: 0, f: 0, fGeom: 0, ay: 0,
+        bottomContact: false, topContact: false
+      };
+      return;
+    }
+    var g = { a: geom.a, hAbove: geom.hAbove, hLiq: geom.hLiq };
+    var prev = S.lastStep;
+    var r = C.stepPhysics({ d: S.p.d, vy: S.p.vy }, g, env(), dt);
+    S.p.d = r.d; S.p.vy = r.vy; S.lastStep = r;
+
+    // 入水 / 出水波纹
+    if (!reduced && !isVacuum()) {
+      var crossed = (S.prevFGeom <= 0 && r.fGeom > 0) || (S.prevFGeom > 0 && r.fGeom <= 0);
+      if (crossed && Math.abs(r.vy) > 25) {
+        for (var i = 0; i < 3; i++) {
+          S.ripples.push({ x: objX(), r: 6 + i * 9, life: 1, delay: i * 0.06 });
+        }
+      }
+      // 水下气泡
+      if (Math.abs(r.vy) > 55 && r.fGeom > 0.15) {
+        S.bubbleClock += dt;
+        if (S.bubbleClock > 0.11 && S.bubbles.length < 26) {
+          S.bubbleClock = 0;
+          S.bubbles.push({
+            x: objX() + (Math.random() - 0.5) * geom.a * 0.7,
+            y: objY() + geom.a * 0.3, r: 1.5 + Math.random() * 2.6, life: 1
+          });
+        }
+      }
+      // 触底尘埃
+      if (r.bottomContact && !S.prevBottom && Math.abs(prev.vy) > 40) {
+        for (var j = 0; j < 5; j++) {
+          S.dust.push({ x: objX() + (Math.random() - 0.5) * geom.a, y: geom.yBottom - 3, r: 2 + Math.random() * 5, life: 1 });
+        }
+      }
+    }
+    S.prevFGeom = r.fGeom;
+    S.prevBottom = r.bottomContact;
+  }
+
+  function animateDecor(dt) {
+    for (var i = S.ripples.length - 1; i >= 0; i--) {
+      var q = S.ripples[i];
+      if (q.delay > 0) { q.delay -= dt; continue; }
+      q.r += 95 * dt; q.life -= dt * 0.85;
+      if (q.life <= 0) S.ripples.splice(i, 1);
+    }
+    for (var k = S.bubbles.length - 1; k >= 0; k--) {
+      var b = S.bubbles[k];
+      b.y -= (32 + b.r * 9) * dt; b.life -= dt * 0.75;
+      if (b.life <= 0 || b.y < geom.yLiq) S.bubbles.splice(k, 1);
+    }
+    for (var j = S.dust.length - 1; j >= 0; j--) {
+      var u = S.dust[j];
+      u.r += 26 * dt; u.life -= dt * 1.4;
+      if (u.life <= 0) S.dust.splice(j, 1);
+    }
+  }
+
+  // ------------------------------------------------------------ Canvas 绘制
+  function poly(pts, fill, stroke, lw) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+  function rgba(c, a) {
+    // 兼容 "#rrggbb" 与 "r,g,b" 两种来源；注意 gradient.addColorStop
+    // 遇到无法解析的颜色会抛异常，必须保证输出总是合法颜色。
+    if (c && c.charAt(0) === '#') {
+      var n = parseInt(c.slice(1), 16);
+      return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+    }
+    return 'rgba(' + c + ',' + a + ')';
+  }
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = clamp(Math.round((n >> 16) * f), 0, 255);
+    var g = clamp(Math.round(((n >> 8) & 255) * f), 0, 255);
+    var b = clamp(Math.round((n & 255) * f), 0, 255);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function rnd(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+  function texture(x, y, w, h, key, brightness) {
+    var mat = C.materialByKey(key) || C.MATERIALS[7];
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = shade(mat.color, brightness);
+    ctx.fillRect(x, y, w, h);
+    var i, j;
+    if (key === 'foam') {
+      for (i = 0; i < 34; i++) {
+        var px = x + rnd(i) * w, py = y + rnd(i + 90) * h, rr = 1.2 + rnd(i + 180) * 3.4;
+        ctx.beginPath(); ctx.arc(px, py, rr, 0, 6.283);
+        ctx.fillStyle = rgba(T.text3, 0.20); ctx.fill();
+      }
+    } else if (key === 'wood') {
+      ctx.lineWidth = Math.max(1, w / 90);
+      for (i = 1; i < 8; i++) {
+        ctx.beginPath();
+        var yy = y + (h * i) / 8;
+        for (j = 0; j <= 12; j++) {
+          var xx = x + (w * j) / 12;
+          var oy = Math.sin(j * 0.85 + i * 1.7) * (h / 42);
+          j === 0 ? ctx.moveTo(xx, yy + oy) : ctx.lineTo(xx, yy + oy);
+        }
+        ctx.strokeStyle = 'rgba(60,28,8,.30)'; ctx.stroke();
+      }
+    } else if (key === 'ice') {
+      for (i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x + rnd(i) * w, y);
+        ctx.lineTo(x + rnd(i + 20) * w, y + h * 0.55);
+        ctx.lineTo(x + rnd(i + 40) * w, y + h);
+        ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 1.1; ctx.stroke();
+      }
+      var gr = ctx.createLinearGradient(x, y, x + w, y + h);
+      gr.addColorStop(0, 'rgba(255,255,255,.32)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)');
+      gr.addColorStop(1, 'rgba(90,150,180,.22)');
+      ctx.fillStyle = gr; ctx.fillRect(x, y, w, h);
+    } else if (key === 'brick') {
+      ctx.strokeStyle = 'rgba(45,14,8,.45)'; ctx.lineWidth = 1.4;
+      var rows = 4, rh = h / rows;
+      for (i = 1; i < rows; i++) {
+        ctx.beginPath(); ctx.moveTo(x, y + rh * i); ctx.lineTo(x + w, y + rh * i); ctx.stroke();
+      }
+      for (i = 0; i < rows; i++) {
+        var off = (i % 2) * (w / 4);
+        for (j = 0; j < 3; j++) {
+          var vx = x + off + (w / 2) * j;
+          if (vx > x && vx < x + w) {
+            ctx.beginPath(); ctx.moveTo(vx, y + rh * i); ctx.lineTo(vx, y + rh * (i + 1)); ctx.stroke();
+          }
+        }
+      }
+    } else if (key === 'aluminum') {
+      for (i = 1; i < 16; i++) {
+        ctx.beginPath(); ctx.moveTo(x, y + (h * i) / 16); ctx.lineTo(x + w, y + (h * i) / 16);
+        ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 0.8; ctx.stroke();
+      }
+      var ag = ctx.createLinearGradient(x, y, x + w, y);
+      ag.addColorStop(0, 'rgba(255,255,255,0)'); ag.addColorStop(0.42, 'rgba(255,255,255,.30)');
+      ag.addColorStop(0.6, 'rgba(255,255,255,0)'); ag.addColorStop(1, 'rgba(0,0,0,.14)');
+      ctx.fillStyle = ag; ctx.fillRect(x, y, w, h);
+    } else if (key === 'iron') {
+      ctx.fillStyle = 'rgba(0,0,0,.14)';
+      for (i = 0; i < 7; i++) for (j = 0; j < 7; j++) {
+        ctx.fillRect(x + (w * i) / 7 + 2, y + (h * j) / 7 + 2, 1.5, 1.5);
+      }
+      var ig = ctx.createRadialGradient(x + w / 2, y + h / 2, w * 0.1, x + w / 2, y + h / 2, w * 0.8);
+      ig.addColorStop(0, 'rgba(255,255,255,.10)'); ig.addColorStop(1, 'rgba(0,0,0,.24)');
+      ctx.fillStyle = ig; ctx.fillRect(x, y, w, h);
+    } else if (key === 'gold') {
+      var gg = ctx.createLinearGradient(x, y, x + w, y + h);
+      gg.addColorStop(0, 'rgba(255,246,200,.05)'); gg.addColorStop(0.35, 'rgba(255,248,214,.42)');
+      gg.addColorStop(0.52, 'rgba(255,255,255,.10)'); gg.addColorStop(1, 'rgba(120,70,10,.30)');
+      ctx.fillStyle = gg; ctx.fillRect(x, y, w, h);
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.2;
+      for (i = -h; i < w + h; i += 11) {
+        ctx.beginPath(); ctx.moveTo(x + i, y); ctx.lineTo(x + i - h, y + h); ctx.stroke();
+      }
+    }
+    // 边缘明暗
+    var eg = ctx.createLinearGradient(x, y, x, y + h);
+    eg.addColorStop(0, 'rgba(255,255,255,.12)'); eg.addColorStop(0.18, 'rgba(255,255,255,0)');
+    eg.addColorStop(1, 'rgba(0,0,0,.16)');
+    ctx.fillStyle = eg; ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+
+  function drawCube() {
+    var a = geom.a, x = objX() - a / 2, y = objY() - a / 2;
+    var dv = { x: -a * 0.34, y: -a * 0.22 };
+    var key = S.material === 'custom' ? 'custom' : S.material;
+    // 右侧面
+    poly([
+      { x: x + a, y: y }, { x: x + a, y: y + a },
+      { x: x + a + dv.x, y: y + a + dv.y }, { x: x + a + dv.x, y: y + dv.y }
+    ], shade(C.materialByKey(key).color, 0.62), 'rgba(0,0,0,.28)', 1);
+    // 顶面
+    poly([
+      { x: x, y: y }, { x: x + a, y: y },
+      { x: x + a + dv.x, y: y + dv.y }, { x: x + dv.x, y: y + dv.y }
+    ], shade(C.materialByKey(key).color, 1.20), 'rgba(0,0,0,.22)', 1);
+    // 顶面纹理（简化）
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x + a, y); ctx.lineTo(x + a + dv.x, y + dv.y); ctx.lineTo(x + dv.x, y + dv.y);
+    ctx.closePath(); ctx.clip();
+    ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1;
+    for (var i = 1; i < 5; i++) {
+      ctx.beginPath(); ctx.moveTo(x + (a * i) / 5, y); ctx.lineTo(x + (a * i) / 5 + dv.x, y + dv.y); ctx.stroke();
+    }
+    ctx.restore();
+    // 前面 + 材质纹理
+    texture(x, y, a, a, key, 1.0);
+    ctx.strokeStyle = 'rgba(0,0,0,.42)'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(x + 0.5, y + 0.5, a - 1, a - 1);
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + 1.5, y + a - 1.5); ctx.lineTo(x + 1.5, y + 1.5); ctx.lineTo(x + a - 1.5, y + 1.5); ctx.stroke();
+    // 阴影（投在槽底）
+    var sh = clamp(1 - Math.abs(objY() - geom.yBottom) / geom.hLiq, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = 0.18 * sh;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(objX(), geom.yBottom - 5, a * 0.52, a * 0.13, 0, 0, 6.283);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTankBack() {
+    var g = geom, d = g.dv;
+    // 槽内背景
+    var bg = ctx.createLinearGradient(g.xL, g.yTop, g.xR + d.x, g.yBottom);
+    bg.addColorStop(0, rgba(T.glass, 0.045));
+    bg.addColorStop(1, rgba(T.glass, 0.012));
+    poly([
+      { x: g.xL + d.x, y: g.yTop + d.y }, { x: g.xR + d.x, y: g.yTop + d.y },
+      { x: g.xR + d.x, y: g.yBottom + d.y }, { x: g.xL + d.x, y: g.yBottom + d.y }
+    ], bg);
+    // 右侧壁
+    poly([
+      { x: g.xR, y: g.yTop }, { x: g.xR + d.x, y: g.yTop + d.y },
+      { x: g.xR + d.x, y: g.yBottom + d.y }, { x: g.xR, y: g.yBottom }
+    ], rgba(T.glass, 0.075));
+    // 槽底厚度
+    poly([
+      { x: g.xL, y: g.yBottom }, { x: g.xR, y: g.yBottom },
+      { x: g.xR + d.x, y: g.yBottom + d.y }, { x: g.xL + d.x, y: g.yBottom + d.y }
+    ], rgba(T.glass, 0.16));
+  }
+
+  function drawLiquidBody() {
+    var g = geom, d = g.dv;
+    // 液体后面
+    var backGrad = ctx.createLinearGradient(0, g.yLiq, 0, g.yBottom);
+    backGrad.addColorStop(0, rgba(T.liquid, 0.22));
+    backGrad.addColorStop(1, rgba(T.liquid, 0.42));
+    poly([
+      { x: g.xL + d.x, y: g.yLiq + d.y }, { x: g.xR + d.x, y: g.yLiq + d.y },
+      { x: g.xR + d.x, y: g.yBottom + d.y }, { x: g.xL + d.x, y: g.yBottom + d.y }
+    ], backGrad);
+    // 液体右侧面
+    poly([
+      { x: g.xR, y: g.yLiq }, { x: g.xR + d.x, y: g.yLiq + d.y },
+      { x: g.xR + d.x, y: g.yBottom + d.y }, { x: g.xR, y: g.yBottom }
+    ], rgba(T.liquid, 0.30));
+    // 液面（透视顶面）
+    var topGrad = ctx.createLinearGradient(0, g.yLiq + d.y, 0, g.yLiq);
+    topGrad.addColorStop(0, rgba(T.liquid, 0.20));
+    topGrad.addColorStop(1, rgba(T.liquid, 0.42));
+    poly([
+      { x: g.xL, y: g.yLiq }, { x: g.xR, y: g.yLiq },
+      { x: g.xR + d.x, y: g.yLiq + d.y }, { x: g.xL + d.x, y: g.yLiq + d.y }
+    ], topGrad);
+    // 液面后沿
+    ctx.beginPath();
+    ctx.moveTo(g.xL + d.x, g.yLiq + d.y); ctx.lineTo(g.xR + d.x, g.yLiq + d.y);
+    ctx.strokeStyle = rgba(T.glass, 0.30); ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  function drawLiquidFront() {
+    var g = geom;
+    var grad = ctx.createLinearGradient(0, g.yLiq, 0, g.yBottom);
+    grad.addColorStop(0, rgba(T.liquid, 0.10));
+    grad.addColorStop(0.55, rgba(T.liquid, 0.22));
+    grad.addColorStop(1, rgba(T.liquid, 0.36));
+    ctx.fillStyle = grad;
+    ctx.fillRect(g.xL, g.yLiq, g.TW, g.yBottom - g.yLiq);
+    // 水体竖向柔光
+    var hl = ctx.createLinearGradient(g.xL, 0, g.xR, 0);
+    hl.addColorStop(0, rgba(T.glass, 0.09)); hl.addColorStop(0.3, 'rgba(255,255,255,0)');
+    hl.addColorStop(0.78, 'rgba(255,255,255,0)'); hl.addColorStop(1, rgba(T.glass, 0.06));
+    ctx.fillStyle = hl; ctx.fillRect(g.xL, g.yLiq, g.TW, g.yBottom - g.yLiq);
+  }
+
+  function drawSurface() {
+    var g = geom;
+    // 液面线
+    ctx.beginPath(); ctx.moveTo(g.xL, g.yLiq); ctx.lineTo(g.xR, g.yLiq);
+    ctx.strokeStyle = rgba(T.glass, 0.62); ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(g.xL, g.yLiq + 2); ctx.lineTo(g.xR, g.yLiq + 2);
+    ctx.strokeStyle = rgba(T.liquid, 0.34); ctx.lineWidth = 3; ctx.stroke();
+    // 波纹（透视压扁的椭圆环）
+    for (var i = 0; i < S.ripples.length; i++) {
+      var q = S.ripples[i];
+      if (q.delay > 0) continue;
+      ctx.save();
+      ctx.translate(q.x, g.yLiq + g.dv.y * 0.35);
+      ctx.scale(1, 0.26);
+      ctx.beginPath(); ctx.arc(0, 0, q.r, 0, 6.283);
+      ctx.strokeStyle = rgba(T.glass, clamp(q.life, 0, 1) * 0.55);
+      ctx.lineWidth = 1.6 / 0.26 * 0.26 + 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    // 气泡
+    for (var j = 0; j < S.bubbles.length; j++) {
+      var b = S.bubbles[j];
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283);
+      ctx.strokeStyle = rgba(T.glass, clamp(b.life, 0, 1) * 0.5); ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.28, 0, 6.283);
+      ctx.fillStyle = rgba(T.glass, clamp(b.life, 0, 1) * 0.45); ctx.fill();
+    }
+  }
+
+  function drawVacuum() {
+    var g = geom;
+    var vg = ctx.createLinearGradient(0, g.yTop, 0, g.yBottom);
+    vg.addColorStop(0, rgba(T.text3, 0.02));
+    vg.addColorStop(1, rgba(T.text3, 0.065));
+    ctx.fillStyle = vg; ctx.fillRect(g.xL, g.yTop, g.TW, g.TH);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(g.xL, g.yTop, g.TW, g.TH); ctx.clip();
+    ctx.strokeStyle = rgba(T.text3, 0.09); ctx.lineWidth = 1;
+    for (var i = -g.TH; i < g.TW + g.TH; i += 26) {
+      ctx.beginPath(); ctx.moveTo(g.xL + i, g.yTop); ctx.lineTo(g.xL + i - g.TH, g.yBottom); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rgba(T.text3, 0.65);
+    ctx.font = '600 13px "SF Mono",Consolas,monospace';
+    ctx.fillText('VACUUM · 无液体 / 无浮力', (g.xL + g.xR) / 2, g.yTop + g.TH * 0.30);
+    ctx.font = '10px "SF Mono",Consolas,monospace';
+    ctx.fillText('V排 = 0  →  F浮 = 0', (g.xL + g.xR) / 2, g.yTop + g.TH * 0.30 + 17);
+  }
+
+  function drawGlassFront() {
+    var g = geom, d = g.dv;
+    // 槽口顶面（玻璃厚度）
+    poly([
+      { x: g.xL, y: g.yTop }, { x: g.xR, y: g.yTop },
+      { x: g.xR + d.x, y: g.yTop + d.y }, { x: g.xL + d.x, y: g.yTop + d.y }
+    ], rgba(T.glass, 0.10), rgba(T.glass, 0.30), 1);
+    // 前框
+    ctx.strokeStyle = rgba(T.glass, 0.42); ctx.lineWidth = 2;
+    ctx.strokeRect(g.xL, g.yTop, g.TW, g.TH);
+    // 玻璃竖向高光
+    var hg = ctx.createLinearGradient(g.xL, 0, g.xL + g.TW * 0.22, 0);
+    hg.addColorStop(0, rgba(T.glass, 0.11)); hg.addColorStop(1, rgba(T.glass, 0));
+    ctx.fillStyle = hg; ctx.fillRect(g.xL + 2, g.yTop + 2, g.TW * 0.2, g.TH - 4);
+    // 底边加厚
+    ctx.beginPath(); ctx.moveTo(g.xL, g.yBottom); ctx.lineTo(g.xR, g.yBottom);
+    ctx.strokeStyle = rgba(T.glass, 0.62); ctx.lineWidth = 3; ctx.stroke();
+    // 侧边连接线
+    ctx.strokeStyle = rgba(T.glass, 0.22); ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(g.xL, g.yTop); ctx.lineTo(g.xL + d.x, g.yTop + d.y);
+    ctx.moveTo(g.xR, g.yTop); ctx.lineTo(g.xR + d.x, g.yTop + d.y);
+    ctx.moveTo(g.xL, g.yBottom); ctx.lineTo(g.xL + d.x, g.yBottom + d.y);
+    ctx.stroke();
+  }
+
+  function drawScale() {
+    var g = geom;
+    ctx.save();
+    ctx.strokeStyle = rgba(T.text3, 0.45); ctx.lineWidth = 1;
+    ctx.fillStyle = rgba(T.text3, 0.75);
+    ctx.font = '10px "SF Mono",Consolas,monospace';
+    ctx.textAlign = 'right';
+    if (!isVacuum()) {
+      ctx.fillText('液面', g.xL - 9, g.yLiq - 5);
+      ctx.beginPath(); ctx.moveTo(g.xL - 6, g.yLiq); ctx.lineTo(g.xL, g.yLiq); ctx.stroke();
+      for (var i = 1; i <= 4; i++) {
+        var y = g.yLiq + (g.hLiq * i) / 5;
+        ctx.beginPath(); ctx.moveTo(g.xL - 5, y); ctx.lineTo(g.xL, y); ctx.stroke();
+        ctx.fillText((20 * i) + '%', g.xL - 9, y + 3);
+      }
+    }
+    ctx.fillText('槽底', g.xL - 9, g.yBottom + 3);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = rgba(T.copper, 0.85);
+    ctx.fillText(fmtRho(C.density(S.m, S.V)) + ' kg/L', g.xR + 9, g.yTop + 14);
+    ctx.restore();
+  }
+
+  function drawReadyHint() {
+    if (S.phase !== 'ready') return;
+    var g = geom, x = objX(), top = objY() - g.a / 2;
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = rgba(T.copper, 0.55); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, g.yTop + 3); ctx.lineTo(x, top - 6); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = T.copper2;
+    ctx.font = '600 10px "SF Mono",Consolas,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('待释放 · READY', x, g.yTop + 15);
+    ctx.restore();
+  }
+
+  function drawDust() {
+    for (var i = 0; i < S.dust.length; i++) {
+      var u = S.dust[i];
+      ctx.beginPath(); ctx.arc(u.x, u.y, u.r, 0, 6.283);
+      ctx.strokeStyle = rgba(T.text3, clamp(u.life, 0, 1) * 0.4); ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+
+  function draw() {
+    var g = geom;
+    ctx.clearRect(0, 0, g.w, g.h);
+    drawTankBack();
+    if (!isVacuum()) drawLiquidBody(); else drawVacuum();
+    drawScale();
+
+    var xL = g.xL, yLiq = g.yLiq, yBot = g.yBottom;
+    if (isVacuum()) {
+      drawCube();
+    } else {
+      // 水下部分：先画物体，再覆盖半透明液体前层 → 浸入部分染上灰青
+      ctx.save();
+      ctx.beginPath(); ctx.rect(xL, yLiq, g.TW, yBot - yLiq); ctx.clip();
+      drawCube();
+      drawLiquidFront();
+      ctx.restore();
+      // 水上部分：清晰绘制
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, g.w, yLiq); ctx.clip();
+      drawCube();
+      ctx.restore();
+      drawSurface();
+    }
+    drawDust();
+    drawGlassFront();
+    drawReadyHint();
+  }
+
+  // ------------------------------------------------------------ 主循环
+  function frame(now) {
+    var dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 1 / 60;
+    lastFrame = now;
+    // 单帧异常不允许杀死整个动画循环
+    try {
+      S.t += dt;
+      accumulator += dt;
+      var fixed = 1 / 120, guard = 0;
+      while (accumulator >= fixed && guard < 12) { step(fixed); accumulator -= fixed; guard++; }
+      animateDecor(dt);
+      draw();
+      uiClock += dt;
+      if (uiClock > 0.1) { uiClock = 0; updateLive(); }
+    } catch (e) {
+      if (window.console && console.warn) console.warn('frame error', e);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ------------------------------------------------------------ 交互
+  function localPoint(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function hit(pt) {
+    var a = geom.a, x = objX() - a / 2, y = objY() - a / 2, d = { x: -a * 0.34, y: -a * 0.22 };
+    return pt.x >= x + d.x - 12 && pt.x <= x + a + 12 &&
+           pt.y >= y + d.y - 12 && pt.y <= y + a + 12;
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    var pt = localPoint(e);
+    if (!hit(pt)) return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    canvas.classList.add('grabbing');
+    drag = {
+      id: e.pointerId, px: pt.x, py: pt.y,
+      xn: S.p.xn, d: S.p.d, lastY: pt.y, lastT: performance.now(), vy: 0,
+      wasPhase: S.phase
+    };
+    S.phase = 'dragging'; S.p.vy = 0;
+    updateLive();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    var pt = localPoint(e), r = dRange();
+    S.p.xn = clamp(drag.xn + (pt.x - drag.px) / geom.TW, 0, 1);
+    S.p.d = clamp(drag.d + (pt.y - drag.py), r.min, r.max);
+    var now = performance.now(), ddt = (now - drag.lastT) / 1000;
+    if (ddt > 0.008) {
+      drag.vy = clamp((pt.y - drag.lastY) / ddt, -280, 280);
+      drag.lastY = pt.y; drag.lastT = now;
+    }
+    S.lastStep = { d: S.p.d, vy: 0, f: 0, fGeom: 0, ay: 0, bottomContact: false, topContact: false };
+    updateLive();
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    canvas.classList.remove('grabbing');
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    S.phase = 'running';
+    S.p.vy = drag.vy * 0.35;
+    S.prevFGeom = C.submersionFraction(S.p.d, geom.a);
+    S.prevBottom = false;
+    drag = null;
+    updateLive();
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    var k = e.key.toLowerCase();
+    var stepPx = e.shiftKey ? 26 : 8;
+    var r = dRange(), handled = true;
+    if (e.key === 'ArrowLeft') S.p.xn = clamp(S.p.xn - stepPx / geom.TW, 0, 1);
+    else if (e.key === 'ArrowRight') S.p.xn = clamp(S.p.xn + stepPx / geom.TW, 0, 1);
+    else if (e.key === 'ArrowUp') S.p.d = clamp(S.p.d - stepPx, r.min, r.max);
+    else if (e.key === 'ArrowDown') S.p.d = clamp(S.p.d + stepPx, r.min, r.max);
+    else if (k === 'd') release();
+    else if (k === 'r') reset();
+    else if (k === '1') setMode('free');
+    else if (k === '2') setMode('sameV');
+    else if (k === '3') setMode('sameM');
+    else if (e.key === 'Escape') { $('helpModal').hidden = true; handled = false; }
+    else handled = false;
+    if (e.key.indexOf('Arrow') === 0) {
+      S.p.vy = 0;
+      S.lastStep = { d: S.p.d, vy: 0, f: 0, fGeom: 0, ay: 0, bottomContact: false, topContact: false };
+      updateLive();
+    }
+    if (handled) e.preventDefault();
+  });
+
+  $('matGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mat]'); if (b) setMaterial(b.dataset.mat);
+  });
+  $('liqGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-liq]'); if (b) setLiquid(b.dataset.liq);
+  });
+  $('modeTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode);
+  });
+  $('applyLiqBtn').addEventListener('click', applyCustomLiquid);
+  $('liqDensityInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { applyCustomLiquid(); e.target.blur(); }
+  });
+  $('massInput').addEventListener('change', function (e) { setMass(e.target.value, true); });
+  $('volInput').addEventListener('change', function (e) { setVolume(e.target.value, true); });
+  $('massSlider').addEventListener('input', function (e) {
+    setMass(C.sliderToValue(+e.target.value, C.LIMITS.mass.min, C.LIMITS.mass.max), true);
+  });
+  $('volSlider').addEventListener('input', function (e) {
+    setVolume(C.sliderToValue(+e.target.value, C.LIMITS.volume.min, C.LIMITS.volume.max), true);
+  });
+  $('releaseBtn').addEventListener('click', release);
+  $('resetBtn').addEventListener('click', reset);
+  $('helpBtn').addEventListener('click', function () { $('helpModal').hidden = false; });
+  $('closeHelpBtn').addEventListener('click', function () { $('helpModal').hidden = true; });
+  $('helpModal').addEventListener('click', function (e) { if (e.target === $('helpModal')) $('helpModal').hidden = true; });
+  $('themeBtn').addEventListener('click', function () {
+    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    $('themeBtn').textContent = next === 'dark' ? '切换浅色' : '切换深色';
+    try { localStorage.setItem('density-lab-theme', next); } catch (err) {}
+    readTheme();
+  });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { layout(true); }, 90);
+  });
+
+  // ------------------------------------------------------------ 启动
+  function applyQuery() {
+    var q = new URLSearchParams(location.search);
+    if (q.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
+    $('themeBtn').textContent = document.documentElement.dataset.theme === 'dark' ? '切换浅色' : '切换深色';
+    var mode = q.get('mode');
+    if (mode && C.MODES.some(function (m) { return m.key === mode; })) S.mode = mode;
+    var liq = q.get('liquid');
+    if (liq && C.liquidByKey(liq)) {
+      S.liquid = liq;
+      if (liq === 'custom' && q.get('rho')) {
+        var cr = C.validateNumber(q.get('rho'), C.LIMITS.liquid.min, C.LIMITS.liquid.max, '液体密度');
+        if (cr.ok) S.customLiquidRho = cr.value;
+      }
+    }
+    var mat = q.get('material');
+    if (mat && C.materialByKey(mat) && mat !== 'custom') {
+      var mp = C.modeParams(S.mode, C.materialByKey(mat).rho, S.m, S.V);
+      S.material = mat; S.m = mp.m; S.V = mp.V;
+    }
+    if (q.get('m')) { var mv = C.validateNumber(q.get('m'), C.LIMITS.mass.min, C.LIMITS.mass.max, '质量'); if (mv.ok) { S.m = mv.value; S.material = 'custom'; } }
+    if (q.get('V')) { var vv = C.validateNumber(q.get('V'), C.LIMITS.volume.min, C.LIMITS.volume.max, '体积'); if (vv.ok) { S.V = vv.value; S.material = 'custom'; } }
+    return q;
+  }
+
+  function fastForward(seconds) {
+    var n = Math.round(seconds * 120), dt = 1 / 120;
+    var g = { a: geom.a, hAbove: geom.hAbove, hLiq: geom.hLiq };
+    for (var i = 0; i < n; i++) {
+      S.lastStep = C.stepPhysics({ d: S.p.d, vy: S.p.vy }, g, env(), dt);
+      S.p.d = S.lastStep.d; S.p.vy = S.lastStep.vy;
+    }
+    S.prevFGeom = S.lastStep.fGeom;
+  }
+
+  function init() {
+    var q = applyQuery();
+    try {
+      var saved = localStorage.getItem('density-lab-theme');
+      if (saved && !q.get('theme')) {
+        document.documentElement.dataset.theme = saved;
+        $('themeBtn').textContent = saved === 'dark' ? '切换浅色' : '切换深色';
+      }
+    } catch (err) {}
+    readTheme();
+    buildGrids();
+    layout(false);
+    S.p.d = initialD();
+    syncAll();
+    if (q.get('run') === '1') {
+      S.phase = 'running';
+      if (q.get('settle')) fastForward(parseFloat(q.get('settle')) || 8);
+      syncAll();
+    }
+    window.__lab = {
+      S: S, C: C,
+      snapshot: function () {
+        var p = pred();
+        return {
+          material: S.material, liquid: S.liquid, mode: S.mode, m: S.m, V: S.V,
+          rhoObj: p.rhoObj, rhoLiquid: p.rhoLiquid, verdict: p.verdict, fEq: p.fEq,
+          fLive: isVacuum() ? 0 : C.submersionFraction(S.p.d, geom.a),
+          state: C.deriveState(S.phase, S.p, p, S.lastStep).label,
+          phase: S.phase, d: S.p.d, vy: S.p.vy, geom: { a: geom.a, hLiq: geom.hLiq }
+        };
+      },
+      setMaterial: setMaterial, setLiquid: setLiquid, setMode: setMode,
+      setMass: function (v) { setMass(v, true); }, setVolume: function (v) { setVolume(v, true); },
+      release: release, reset: reset, fastForward: fastForward, layout: layout,
+      pos: function () { return { x: objX(), y: objY() }; }
+    };
+    requestAnimationFrame(frame);
+  }
+  init();
+})();
+</script>
+</body>
+</html>

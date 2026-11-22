@@ -100,8 +100,11 @@ app.add_middleware(
 task_service = InMemoryWritingTaskService()
 
 from app.admin_routes import router as admin_router
+from app.notes_routes import router as notes_router
 
 app.include_router(admin_router)
+# 首页「写下的」动态内容：读公开、写需 X-API-Key（见 app/notes_routes.py）
+app.include_router(notes_router)
 
 
 class WritingTaskPayload(BaseModel):

@@ -55,6 +55,11 @@
     --lab-soft:    rgba(154, 107, 47, .10);
     --lab-glow:    rgba(154, 107, 47, .20);
 
+    /* 主题色：航图蓝（航线大亨） */
+    --air:         #3D5A80;
+    --air-soft:    rgba(61, 90, 128, .10);
+    --air-glow:    rgba(61, 90, 128, .20);
+
     --shadow: rgba(26, 25, 23, .07);
   }
 
@@ -79,6 +84,10 @@
       --lab-soft:    rgba(217, 164, 99, .13);
       --lab-glow:    rgba(217, 164, 99, .26);
 
+      --air:         #91AAC8;
+      --air-soft:    rgba(145, 170, 200, .13);
+      --air-glow:    rgba(145, 170, 200, .26);
+
       --shadow: rgba(0, 0, 0, .5);
     }
   }
@@ -102,7 +111,7 @@
   }
 
   .wrap {
-    max-width: 660px;
+    max-width: 1240px;
     margin: 0 auto;
     padding: 104px 24px 56px;
   }
@@ -128,7 +137,7 @@
   h1 {
     font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC",
                  "SimSun", Georgia, serif;
-    font-size: clamp(31px, 5.6vw, 43px);
+    font-size: clamp(32px, 4vw, 54px);
     line-height: 1.32;
     font-weight: 600;
     letter-spacing: .01em;
@@ -153,7 +162,7 @@
   /* ---------- 项目卡片 ---------- */
   .projects {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 14px;
     margin-top: 52px;
   }
@@ -196,6 +205,7 @@
 
   .card--writer { --tone: var(--writer); --tint: var(--writer-soft); }
   .card--3d     { --tone: var(--dev3d);  --tint: var(--dev3d-soft); }
+  .card--air    { --tone: var(--air);    --tint: var(--air-soft); }
 
   .card-head {
     position: relative;
@@ -264,6 +274,7 @@
   .labs {
     display: grid;
     gap: 14px;
+    max-width: 860px;
   }
 
   .lab-card {
@@ -373,6 +384,7 @@
     line-height: 2.05;
     color: var(--ink-2);
     margin: 0;
+    max-width: 46em;
     font-family: "Songti SC", "Noto Serif SC", "SimSun", Georgia, serif;
   }
   .note em {
@@ -529,6 +541,22 @@
       <h2>图生 3D</h2>
       <p>丢一张图片进去，在浏览器里直接长出可旋转的立体模型。纯前端跑，不上传服务器。</p>
       <span class="card-go">3d.moxx.cn →</span>
+    </a>
+
+    <!-- 航线大亨：服务端权威版，线上地址 https://game.moxx.cn -->
+    <a class="card card--air" href="https://game.moxx.cn/airport-tycoon.html" target="_blank" rel="noopener">
+      <div class="card-head">
+        <span class="icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M22 4L2 11.2l6.6 2.3 2.3 6.6L22 4z"/>
+            <path d="M22 4L9.4 13.4"/>
+          </svg>
+        </span>
+        <span class="tag">小游戏</span>
+      </div>
+      <h2>航线大亨</h2>
+      <p>从西安、成都两条航线起步，买飞机、开新航点，扛住油价和春运。页面开着，它就在自己飞。</p>
+      <span class="card-go">进游戏 →</span>
     </a>
 
   </div>

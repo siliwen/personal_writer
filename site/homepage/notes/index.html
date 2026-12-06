@@ -144,6 +144,16 @@
   .body li:last-child { margin-bottom: 0; }
   .body li::marker { color: var(--accent); }
 
+  /* 正文里的链接：跟强调色一致，下划线拉开一点，避免和正文糊在一起 */
+  .body a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    word-break: break-all;
+  }
+  .body strong a { font-weight: inherit; }
+
   .body figure {
     margin: 1.8em 0;
   }
@@ -306,16 +316,37 @@
     return '';
   }
 
+  /* 裸网址自动成链接：只认 http/https；遇到中文标点就断开，
+     免得把句尾的「。」「，」吃进 href。这样正文里直接写地址就能点。 */
+  var URL_RE = /https?:\/\/[^\s<>"'）)，。；：、！？【】「」《》]+/g;
+
+  function appendText(parent, text) {
+    var s = String(text);
+    var last = 0;
+    s.replace(URL_RE, function (url, offset) {
+      if (offset > last) parent.appendChild(document.createTextNode(s.slice(last, offset)));
+      var a = document.createElement('a');
+      a.href = url;
+      a.textContent = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      parent.appendChild(a);
+      last = offset + url.length;
+      return url;
+    });
+    if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
+  }
+
   /* 行内 **加粗**：只处理成对的星号，落单的星号按普通字符显示 */
   function appendInline(parent, text) {
     String(text).split(/(\*\*[^*]+\*\*)/g).forEach(function (part) {
       if (!part) return;
       if (/^\*\*[^*]+\*\*$/.test(part)) {
         var strong = document.createElement('strong');
-        strong.textContent = part.slice(2, -2);
+        appendText(strong, part.slice(2, -2));
         parent.appendChild(strong);
       } else {
-        parent.appendChild(document.createTextNode(part));
+        appendText(parent, part);
       }
     });
   }
